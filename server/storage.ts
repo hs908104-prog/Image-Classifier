@@ -1,4 +1,4 @@
-import { medicines, type Medicine, type InsertMedicine, type SearchMedicinesParams } from "@shared/schema";
+import { medicines, profiles, type Medicine, type InsertMedicine, type SearchMedicinesParams, type Profile, type InsertProfile } from "@shared/schema";
 import { db } from "./db";
 import { eq, ilike, or, and } from "drizzle-orm";
 
@@ -7,6 +7,10 @@ export interface IStorage {
   searchMedicines(params: SearchMedicinesParams): Promise<Medicine[]>;
   getMedicine(id: number): Promise<Medicine | undefined>;
   createMedicine(medicine: InsertMedicine): Promise<Medicine>;
+  updateMedicineImage(id: number, imageUrl: string): Promise<Medicine>;
+  
+  getProfile(): Promise<Profile | undefined>;
+  updateProfile(profile: InsertProfile): Promise<Profile>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -45,6 +49,32 @@ export class DatabaseStorage implements IStorage {
   async createMedicine(insertMedicine: InsertMedicine): Promise<Medicine> {
     const [medicine] = await db.insert(medicines).values(insertMedicine).returning();
     return medicine;
+  }
+
+  async updateMedicineImage(id: number, imageUrl: string): Promise<Medicine> {
+    const [updated] = await db.update(medicines)
+      .set({ imageUrl })
+      .where(eq(medicines.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getProfile(): Promise<Profile | undefined> {
+    const [profile] = await db.select().from(profiles).limit(1);
+    return profile;
+  }
+
+  async updateProfile(insertProfile: InsertProfile): Promise<Profile> {
+    const existing = await this.getProfile();
+    if (existing) {
+      const [updated] = await db.update(profiles)
+        .set(insertProfile)
+        .where(eq(profiles.id, existing.id))
+        .returning();
+      return updated;
+    }
+    const [created] = await db.insert(profiles).values(insertProfile).returning();
+    return created;
   }
 }
 

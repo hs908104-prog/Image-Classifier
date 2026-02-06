@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { medicines, insertMedicineSchema } from './schema';
+import { medicines, insertMedicineSchema, profiles, insertProfileSchema } from './schema';
 
 // ============================================
 // SHARED ERROR SCHEMAS
@@ -41,7 +41,35 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    uploadImage: {
+      method: 'POST' as const,
+      path: '/api/medicines/:id/image',
+      responses: {
+        200: z.object({ imageUrl: z.string() }),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+      },
+    }
   },
+  profile: {
+    get: {
+      method: 'GET' as const,
+      path: '/api/profile',
+      responses: {
+        200: z.custom<typeof profiles.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+    update: {
+      method: 'POST' as const,
+      path: '/api/profile',
+      input: insertProfileSchema,
+      responses: {
+        200: z.custom<typeof profiles.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    }
+  }
 };
 
 // ============================================
@@ -64,3 +92,4 @@ export function buildUrl(path: string, params?: Record<string, string | number>)
 // ============================================
 export type MedicineResponse = z.infer<typeof api.medicines.get.responses[200]>;
 export type MedicineListResponse = z.infer<typeof api.medicines.list.responses[200]>;
+export type ProfileResponse = z.infer<typeof api.profile.get.responses[200]>;

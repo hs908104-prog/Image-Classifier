@@ -149,6 +149,45 @@ export async function registerRoutes(
     }
   });
 
+  app.post(api.medicines.uploadImage.path, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { imageUrl } = req.body;
+      if (!imageUrl) {
+        return res.status(400).json({ message: "Image data is required" });
+      }
+      const updated = await storage.updateMedicineImage(id, imageUrl);
+      res.json({ imageUrl: updated.imageUrl });
+    } catch (err) {
+      res.status(500).json({ message: "Failed to upload image" });
+    }
+  });
+
+  app.get(api.profile.get.path, async (req, res) => {
+    try {
+      const profile = await storage.getProfile();
+      if (!profile) {
+        return res.status(404).json({ message: "Profile not found" });
+      }
+      res.json(profile);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch profile" });
+    }
+  });
+
+  app.post(api.profile.update.path, async (req, res) => {
+    try {
+      const input = api.profile.update.input.parse(req.body);
+      const profile = await storage.updateProfile(input);
+      res.json(profile);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
   // Initial seeding
   seedDatabase().catch(console.error);
 
